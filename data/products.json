@@ -1,0 +1,50 @@
+[
+  {
+    "id": "p1",
+    "categoryId": "c1",
+    "name": "Kimci BBQ Chicken",
+    "description": "Pizza sauce, chicken, onion, cheese",
+    "image": "pizza1",
+    "sizes": [
+      { "id": "s1", "name": "Small 9.5\"", "price": 10.99 },
+      { "id": "s2", "name": "Medium 11.5\"", "price": 15.99 },
+      { "id": "s3", "name": "Large 13.5\"", "price": 19.99 }
+    ],
+    "addons": [
+      { "id": "a1", "name": "Extra Cheese", "price": 1.0 },
+      { "id": "a2", "name": "Chicken", "price": 1.0 }
+    ]
+  },
+  {
+    "id": "p2",
+    "categoryId": "c1",
+    "name": "Peri-Peri",
+    "description": "Spicy chicken pizza with peri-peri sauce",
+    "image": "pizza2",
+    "sizes": [
+      { "id": "s1", "name": "Small 9.5\"", "price": 11.99 },
+      { "id": "s2", "name": "Medium 11.5\"", "price": 16.99 },
+      { "id": "s3", "name": "Large 13.5\"", "price": 20.99 }
+    ],
+    "addons": [
+      { "id": "a1", "name": "Extra Cheese", "price": 1.0 },
+      { "id": "a3", "name": "Mushroom", "price": 1.5 }
+    ]
+  },
+  {
+    "id": "p3",
+    "categoryId": "c1",
+    "name": "Italian Supreme",
+    "description": "Tomato, beef pepperoni, parsley, mozzarella",
+    "image": "pizza3",
+    "sizes": [
+      { "id": "s1", "name": "Small 9.5\"", "price": 12.99 },
+      { "id": "s2", "name": "Medium 11.5\"", "price": 17.99 },
+      { "id": "s3", "name": "Large 13.5\"", "price": 21.99 }
+    ],
+    "addons": [
+      { "id": "a1", "name": "Extra Cheese", "price": 1.0 },
+      { "id": "a4", "name": "Olives", "price": 1.2 }
+    ]
+  }
+]
