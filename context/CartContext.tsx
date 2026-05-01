@@ -15,6 +15,7 @@ type CartContextType = {
   increaseQty: (id: string) => void;
   decreaseQty: (id: string) => void;
   removeFromCart: (id: string) => void;
+  clearCart: () => void;
   totalItems: number;
   totalPrice: number;
 };
@@ -56,6 +57,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setCartItems((prev) => prev.filter((x) => x.id !== id));
   };
 
+  const clearCart = () => setCartItems([]);
+
   const totalItems = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
     [cartItems],
@@ -74,6 +77,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         increaseQty,
         decreaseQty,
         removeFromCart,
+        clearCart,
         totalItems,
         totalPrice,
       }}

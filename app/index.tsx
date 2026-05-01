@@ -1,17 +1,38 @@
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
-  Image,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+  Image, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View
 } from "react-native";
+import { SERVER_URL } from "../constants/server";
+import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
+import { useMenuVersion } from "../context/MenuVersionContext";
+
+/* ════════════════════════════════════
+   Auth + Notifications
+════════════════════════════════════ */
+export function useAuthAndPush() {
+  const auth = useAuth();
+  const [loading, setLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    (async () => {
+      try {
+        const token = await Notifications.getExpoPushTokenAsync();
+        if (auth.user?.userId && token.data) {
+          await savePushToken(token.data);
+        }
+      } catch (error) {
+        console.log("Error saving push token:", error);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [auth.user]);
+
+  return { ...auth, loading };
+}
 
 type CategoryName = "Burger" | "Pizza" | "Drink" | "Cake";
 
@@ -147,8 +168,7 @@ const promoItems: PromoItem[] = [
     name: "Orange Juice",
     price: 29000,
     oldPrice: 35000,
-    image:
-      "https://images.unsplash.com/photo-1600271886742-f049cd5bba3f?q=80&w=800&auto=format&fit=crop",
+    image: "../assets/orangeJuice.png",
     category: "Drink",
   },
   {
@@ -175,21 +195,43 @@ export default function HomeScreen() {
   const [promoVisible, setPromoVisible] = useState(false);
   const [searchText, setSearchText] = useState("");
 
+  // Menu động từ server, fallback về hardcode nếu lỗi
+  const [activeFoodData, setActiveFoodData] = useState<Record<CategoryName, FoodItem[]>>(foodData);
+  const [activePromos, setActivePromos] = useState<PromoItem[]>(promoItems);
+  const menuVersion = useMenuVersion();
+
+  useEffect(() => {
+    fetch(`${SERVER_URL}/menu`)
+      .then((r) => r.json())
+      .then((items: any[]) => {
+        const grouped: Record<CategoryName, FoodItem[]> = { Burger: [], Pizza: [], Drink: [], Cake: [] };
+        const promos: PromoItem[] = [];
+        items.forEach((m) => {
+          const cat = m.category as CategoryName;
+          if (!grouped[cat]) return;
+          const food: FoodItem = { id: m._id, name: m.name, price: m.price, rating: m.rating ?? "4.5", image: m.image, category: cat };
+          grouped[cat].push(food);
+          if (m.isPromo && m.oldPrice) promos.push({ ...food, oldPrice: m.oldPrice });
+        });
+        setActiveFoodData(grouped);
+        if (promos.length > 0) setActivePromos(promos);
+      })
+      .catch(() => { /* giữ nguyên dữ liệu hardcode nếu mất kết nối */ });
+  }, [menuVersion]);
+
   const allFoods = useMemo(() => {
-    return Object.values(foodData).flat();
-  }, []);
+    return Object.values(activeFoodData).flat();
+  }, [activeFoodData]);
 
   const displayFoods = useMemo(() => {
     const keyword = searchText.trim().toLowerCase();
-
     if (keyword) {
       return allFoods.filter((item) =>
         item.name.toLowerCase().includes(keyword),
       );
     }
-
-    return foodData[selectedCategory] || [];
-  }, [allFoods, searchText, selectedCategory]);
+    return activeFoodData[selectedCategory] || [];
+  }, [allFoods, searchText, selectedCategory, activeFoodData]);
 
   const handleAddToCart = (food: {
     id: string;
@@ -207,6 +249,12 @@ export default function HomeScreen() {
       category: food.category,
     });
   };
+  const { logout } = useAuth();
+
+  const handleLogout = async () => {
+    await logout();
+    router.replace("/login");
+  };
 
   return (
     <>
@@ -217,17 +265,27 @@ export default function HomeScreen() {
             <Text style={styles.userText}>Nguyễn Bảo</Text>
           </View>
 
-          <TouchableOpacity
-            style={styles.cartButton}
-            onPress={() => router.push("/cart")}
-          >
-            <Ionicons name="cart-outline" size={24} color="#fff" />
-            {totalItems > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{totalItems}</Text>
-              </View>
-            )}
-          </TouchableOpacity>
+          <View style={styles.headerRight}>
+            <TouchableOpacity
+              style={styles.logoutTopBtn}
+              onPress={handleLogout}
+            >
+              <Ionicons name="log-out-outline" size={20} color="#fff" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.cartButton}
+              onPress={() => router.push("/cart")}
+            >
+              <Ionicons name="cart-outline" size={24} color="#fff" />
+
+              {totalItems > 0 && (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{totalItems}</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.searchBox}>
@@ -383,7 +441,7 @@ export default function HomeScreen() {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
-              {promoItems.map((item) => (
+              {activePromos.map((item) => (
                 <View key={item.id} style={styles.promoCard}>
                   <Image
                     source={{ uri: item.image }}
@@ -398,6 +456,7 @@ export default function HomeScreen() {
                       <Text style={styles.promoPrice}>
                         {formatPriceVN(item.price)}
                       </Text>
+
                       <Text style={styles.promoOldPrice}>
                         {formatPriceVN(item.oldPrice)}
                       </Text>
@@ -752,5 +811,19 @@ const styles = StyleSheet.create({
   promoAddText: {
     color: "#fff",
     fontWeight: "700",
+  },
+  headerRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+
+  logoutTopBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "#ff4444",
+    justifyContent: "center",
+    alignItems: "center",
   },
 });
