@@ -1,50 +1,168 @@
-# Welcome to your Expo app 👋
+# 🍕 PizzaOrderApp
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Ứng dụng đặt đồ ăn React Native / Expo tích hợp thanh toán VNPay, realtime Socket.IO và admin dashboard.
 
-## Get started
+---
 
-1. Install dependencies
+## 📱 Tính năng
 
-   ```bash
-   npm install
-   ```
+### Người dùng (Mobile App)
+- Xem thực đơn theo danh mục (Burger, Pizza, Drink, Cake)
+- Tìm kiếm món ăn
+- Xem ưu đãi / khuyến mãi
+- Giỏ hàng & thanh toán
+  - **VNPay** (sandbox)
+  - **QR chuyển khoản** (VietQR)
+- Xem lịch sử đơn hàng
+- Nhận thông báo realtime khi đơn được xác nhận
+- Đăng ký / Đăng nhập (JWT)
 
-2. Start the app
+### Admin (Web Dashboard)
+- **Thống kê**: tổng đơn, doanh thu, trạng thái
+- **Quản lý thực đơn**: thêm, sửa, xoá món — cập nhật ngay trên app user
+- **Quản lý đơn hàng**: lọc theo trạng thái, xem chi tiết món đặt
+- Realtime: đơn mới hiện ngay, có âm thanh thông báo
 
-   ```bash
-   npx expo start
-   ```
+---
 
-In the output, you'll find options to open the app in a
+## 🛠 Công nghệ
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+| Layer | Stack |
+|-------|-------|
+| Mobile | React Native, Expo, expo-router, TypeScript |
+| Backend | Node.js, Express, Socket.IO |
+| Database | MongoDB, Mongoose |
+| Auth | JWT, bcryptjs |
+| Thanh toán | VNPay sandbox v2.1.0 (HMAC-SHA512) |
+| Push notification | Expo Push API |
+| Admin UI | HTML + CSS thuần, Socket.IO CDN |
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+---
 
-## Get a fresh project
+## 📁 Cấu trúc thư mục
 
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+PizzaOrderApp/
+├── app/                    # Màn hình (expo-router)
+│   ├── _layout.tsx         # Root layout, auth guard
+│   ├── index.tsx           # Trang chủ (menu)
+│   ├── login.tsx           # Đăng nhập / Đăng ký
+│   ├── cart.tsx            # Giỏ hàng + thanh toán
+│   ├── payment-result.tsx  # Kết quả thanh toán VNPay
+│   └── order-history.tsx   # Lịch sử đơn hàng
+├── context/                # React Context
+│   ├── AuthContext.tsx
+│   ├── CartContext.tsx
+│   └── MenuVersionContext.tsx
+├── hooks/
+│   └── useOrderSocket.ts   # Socket.IO hook
+├── constants/
+│   └── server.ts           # SERVER_URL
+├── payment-server/         # Backend Node.js
+│   ├── server.js
+│   ├── seed-admin.js       # Tạo tài khoản admin
+│   ├── seed-menu.js        # Seed thực đơn ban đầu
+│   ├── models/
+│   │   ├── Order.js
+│   │   ├── User.js
+│   │   ├── MenuItem.js
+│   │   └── PushToken.js
+│   └── middleware/
+│       ├── auth.js
+│       └── isAdmin.js
+└── web/
+    └── index.html          # Admin dashboard
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+---
 
-## Learn more
+## ⚙️ Cài đặt & Chạy
 
-To learn more about developing your project with Expo, look at the following resources:
+### Yêu cầu
+- Node.js >= 18
+- MongoDB (local hoặc Atlas)
+- Expo Go (trên điện thoại)
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+### 1. Cài dependencies
 
-## Join the community
+```bash
+# App mobile
+npm install
 
-Join our community of developers creating universal apps.
+# Backend
+cd payment-server
+npm install
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+### 2. Cấu hình môi trường
+
+Tạo file `payment-server/.env`:
+
+```env
+JWT_SECRET=pizza_jwt_super_secret_2026
+VNP_TMN_CODE=QG1GJ66V
+VNP_HASH_SECRET=SE8GIUWCEV6QVG7TK19SA8F35M6RPQUX
+MONGO_URI=mongodb://127.0.0.1:27017/pizza-app
+PORT=3000
+```
+
+### 3. Khởi động
+
+```bash
+# Terminal 1 — MongoDB
+mongod
+
+# Terminal 2 — Backend
+cd payment-server
+node server.js
+
+# Terminal 3 — App
+npx expo start
+```
+
+> Server tự động seed thực đơn khi khởi động lần đầu.
+
+### 4. Tạo tài khoản admin (lần đầu)
+
+```bash
+cd payment-server
+node seed-admin.js
+```
+
+| Role  | Email           | Password |
+|-------|-----------------|----------|
+| Admin | admin@pizza.com | admin123 |
+
+### 5. Mở Admin Dashboard
+
+Mở file `web/index.html` trong trình duyệt (dùng Live Server hoặc double-click).
+
+---
+
+## 🔌 API Endpoints
+
+| Method | Path | Auth | Mô tả |
+|--------|------|------|-------|
+| POST | /register | — | Đăng ký |
+| POST | /login | — | Đăng nhập |
+| GET | /menu | — | Lấy thực đơn |
+| POST | /create-payment | JWT | Tạo link VNPay |
+| GET | /vnpay-ipn | — | Callback VNPay |
+| POST | /orders | JWT | Lưu đơn hàng |
+| GET | /orders | JWT | Lịch sử đơn |
+| GET | /admin/orders | Admin | Tất cả đơn hàng |
+| GET | /admin/stats | Admin | Thống kê |
+| GET/POST | /admin/menu | Admin | Quản lý thực đơn |
+| PUT/DELETE | /admin/menu/:id | Admin | Sửa / Xoá món |
+
+---
+
+## 📡 Socket.IO Events
+
+| Event | Chiều | Mô tả |
+|-------|-------|-------|
+| `join-user` | Client → Server | User vào room của mình |
+| `join-admin` | Client → Server | Admin vào admin-room |
+| `order-updated` | Server → Client | Cập nhật trạng thái đơn |
+| `new-order` | Server → Admin | Có đơn mới |
+| `menu-updated` | Server → All | Thực đơn vừa thay đổi |
